@@ -34,12 +34,12 @@ Database abstraction module for the package
 
 import base64
 import hashlib
+import hmac
 import json
 import logging
 import os
 import sqlite3
 from datetime import datetime, timezone
-from functools import lru_cache
 from typing import Any, Callable, Optional, Tuple, TypedDict
 from urllib.parse import urlparse
 from uuid import uuid4
@@ -238,7 +238,6 @@ class Database:
     async def __aexit__(self, *args: Tuple[Any], **kwargs: dict[Any, Any]):
         await self.disconnect()
 
-    @lru_cache(maxsize=1)
     def session_factory(
         self,
     ) -> _AsyncSessionContextManager[AsyncSession]:  # pyright: ignore[reportPrivateUsage]
@@ -288,8 +287,7 @@ class Database:
                 await session.close()
 
     # Crypto methods
-    @staticmethod
-    def __calculate_hash(text: str) -> str:
+    def __calculate_hash(self, text: str) -> str:
         """
         Returns the SHA256 has of a text.
 
@@ -303,7 +301,8 @@ class Database:
         str: Hexadecimal string representing the SHA256 hash
         """
 
-        return hashlib.sha256(text.encode("utf-8")).hexdigest()
+        secret = self.secret if self.secret is not None else b""
+        return hmac.new(secret, b"hash:" + text.encode("utf-8"), hashlib.sha256).hexdigest()
 
     async def __encrypt(self, text_id: str, salt: str, content: str) -> Tuple[str, str, str]:
         """
@@ -337,16 +336,19 @@ class Database:
             salt=salt_bytes,
             iterations=self.fernet_iterations,
         )
-        private_key = kdf.derive(self.secret + text_id.encode("utf-8"))
+
+        private_key = kdf.derive(
+            hmac.new(self.secret, b"prv:" + text_id.encode("utf-8"), hashlib.sha256).digest()
+        )
 
         nonce = os.urandom(12)
 
+        text_id_hash = self.__calculate_hash(text_id)
+
         aesgcm = AESGCM(private_key)
         encrypted_content = base64.b64encode(
-            aesgcm.encrypt(nonce, content.encode("utf-8"), None)
+            aesgcm.encrypt(nonce, content.encode("utf-8"), text_id_hash.encode("utf-8"))
         ).decode("utf-8")
-
-        text_id_hash = self.__calculate_hash(text_id)
 
         return (text_id_hash, encrypted_content, nonce.hex())
 
@@ -378,11 +380,15 @@ class Database:
             salt=salt.encode("utf-8"),
             iterations=self.fernet_iterations,
         )
-        private_key = kdf.derive(self.secret + text_id.encode("utf-8"))
+        private_key = kdf.derive(
+            hmac.new(self.secret, b"prv:" + text_id.encode("utf-8"), hashlib.sha256).digest()
+        )
+
+        text_id_hash = self.__calculate_hash(text_id).encode("utf-8")
 
         aesgcm = AESGCM(private_key)
         content = aesgcm.decrypt(
-            bytes.fromhex(nonce), base64.b64decode(encrypted_content.encode("utf-8")), None
+            bytes.fromhex(nonce), base64.b64decode(encrypted_content.encode("utf-8")), text_id_hash
         ).decode("utf-8")
 
         return content
@@ -438,6 +444,9 @@ class Database:
                     raise DuplicatedItemException(
                         object_type="text", object_id=original_text_id
                     ) from error
+                raise ValueError(
+                    f"Database integrity error while saving text '{original_text_id}': {error}"
+                ) from error
 
         LOGGER.debug("New text added to database %s: Text ID: %s", text, original_text_id)
 

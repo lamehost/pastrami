@@ -2,7 +2,7 @@
 
  ![Pastrami logo](pastrami.svg)
 
-Pastrami is a secure, minimalist text storage for your sensitive data. It is designed to provide a quick and efficient way to store sensitive information, ensuring that each piece of data is encrypted using its own unique item ID as the encryption key. 
+Pastrami is a post-quantum safe, secure, minimalist text storage for your sensitive data. It is designed to provide a quick and efficient way to store sensitive information, ensuring that each piece of data is encrypted using its own unique item ID as the encryption key. 
 
 # Features
 - **Memory-Only database**: Pastrami can operate entirely in memory, offering fast access and retrieval of encrypted text without persisting data to disk.
@@ -60,4 +60,6 @@ You can use API endpoints to save and retrieve text. If *pastrami_docs* is set t
 By default Text content is formated as HTML page and colorized with *Google Code Prettify* stylesheet. Other formatting options can be returned by attaching an extension at the end of the URL:
  - **No extension**: Google Code Prettify (default)
  - **.txt**: Regular text file
+ - **.xml**: Content is interpreted and XML and rendered well formatted
+ - **.json**: Content is interpreted as JSON and rendered well formatted
  - **.md**: Content is interpreted as Markdown and rendered as HTML
