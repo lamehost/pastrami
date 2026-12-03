@@ -32,6 +32,7 @@
 Database abstraction module for the package
 """
 
+import asyncio
 import base64
 import hashlib
 import hmac
@@ -287,13 +288,13 @@ class Database:
                 await session.close()
 
     # Crypto methods
-    def __calculate_hash(self, text: str) -> str:
+    def __calculate_hash(self, data: str) -> str:
         """
         Returns the SHA256 has of a text.
 
         Arguments:
         ----------
-        text: str
+        data: str
             Plain text
 
         Returns:
@@ -302,7 +303,33 @@ class Database:
         """
 
         secret = self.secret if self.secret is not None else b""
-        return hmac.new(secret, b"hash:" + text.encode("utf-8"), hashlib.sha256).hexdigest()
+        return hmac.new(secret, data.encode("utf-8"), hashlib.sha256).hexdigest()
+
+    def __calculate_key(self, text_id: str, salt: str) -> bytes:
+        """
+        Returns the derived key for a given text_id and salt.
+
+        Arguments:
+        ----------
+        text_id: str
+            Text ID used as encryption key
+        salt: str
+            Salt used during encryption
+
+        Returns:
+        --------
+        bytes: Derived key
+        """
+        secret = self.secret if self.secret is not None else b""
+
+        kdf = PBKDF2HMAC(
+            algorithm=hashes.SHA256(),
+            length=32,
+            salt=salt.encode("utf-8"),
+            iterations=self.fernet_iterations,
+        )
+        # Using hash to avoid ambigoues concatenation of secret and text_id
+        return kdf.derive(secret + hashlib.sha512(text_id.encode("utf-8")).digest())
 
     async def __encrypt(self, text_id: str, salt: str, content: str) -> Tuple[str, str, str]:
         """
@@ -327,24 +354,14 @@ class Database:
         if self.secret is None:
             raise ValueError("Secret can't be None")
 
-        salt_bytes = salt.encode("utf-8")
-
-        # Encrypt content
-        kdf = PBKDF2HMAC(
-            algorithm=hashes.SHA256(),
-            length=32,
-            salt=salt_bytes,
-            iterations=self.fernet_iterations,
-        )
-
-        private_key = kdf.derive(
-            hmac.new(self.secret, b"prv:" + text_id.encode("utf-8"), hashlib.sha256).digest()
-        )
+        # Calculate private key in a thread to avoid blocking the event loop
+        private_key = await asyncio.to_thread(self.__calculate_key, text_id, salt)
 
         nonce = os.urandom(12)
 
         text_id_hash = self.__calculate_hash(text_id)
 
+        # Encrypt content
         aesgcm = AESGCM(private_key)
         encrypted_content = base64.b64encode(
             aesgcm.encrypt(nonce, content.encode("utf-8"), text_id_hash.encode("utf-8"))
@@ -374,15 +391,8 @@ class Database:
         if self.secret is None:
             raise ValueError("Secret can't be None")
 
-        kdf = PBKDF2HMAC(
-            algorithm=hashes.SHA256(),
-            length=32,
-            salt=salt.encode("utf-8"),
-            iterations=self.fernet_iterations,
-        )
-        private_key = kdf.derive(
-            hmac.new(self.secret, b"prv:" + text_id.encode("utf-8"), hashlib.sha256).digest()
-        )
+        # Calculate private key in a thread to avoid blocking the event loop
+        private_key = await asyncio.to_thread(self.__calculate_key, text_id, salt)
 
         text_id_hash = self.__calculate_hash(text_id).encode("utf-8")
 
