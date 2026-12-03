@@ -36,6 +36,7 @@ import base64
 import hashlib
 import json
 import logging
+import os
 import sqlite3
 from datetime import datetime, timezone
 from functools import lru_cache
@@ -43,8 +44,8 @@ from typing import Any, Callable, Optional, Tuple, TypedDict
 from urllib.parse import urlparse
 from uuid import uuid4
 
-from cryptography.fernet import Fernet, InvalidToken
 from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from sqlalchemy import Boolean, DateTime, String, select
 from sqlalchemy import text as sqlalchemy_text
@@ -83,6 +84,7 @@ class TextModel(Base):
     __tablename__ = "texts"
     text_id: Mapped[str] = mapped_column(String(), primary_key=True, default=lambda: str(uuid4()))
     salt: Mapped[str] = mapped_column(String(), nullable=True)
+    nonce: Mapped[str] = mapped_column(String(), nullable=True)
     content: Mapped[str] = mapped_column(String(), nullable=False)
     created: Mapped[datetime] = mapped_column(
         DateTime,
@@ -303,7 +305,7 @@ class Database:
 
         return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
-    async def __encrypt(self, text_id: str, salt: str, content: str) -> Tuple[str, str]:
+    async def __encrypt(self, text_id: str, salt: str, content: str) -> Tuple[str, str, str]:
         """
         Encrypts content using text_id as encryption key
 
@@ -321,29 +323,34 @@ class Database:
         Tuple:
          - str: hashed text_id
          - str: encrypted content
+         - str: nonce used during encryption
         """
         if self.secret is None:
             raise ValueError("Secret can't be None")
+
+        salt_bytes = salt.encode("utf-8")
 
         # Encrypt content
         kdf = PBKDF2HMAC(
             algorithm=hashes.SHA256(),
             length=32,
-            salt=salt.encode("utf-8"),
+            salt=salt_bytes,
             iterations=self.fernet_iterations,
         )
+        private_key = kdf.derive(self.secret + text_id.encode("utf-8"))
 
-        private_key = base64.urlsafe_b64encode(kdf.derive(self.secret + text_id.encode("utf-8")))
+        nonce = os.urandom(12)
 
-        fernet = Fernet(private_key)
-        token = fernet.encrypt(content.encode("utf-8"))
-        encrypted_content = token.decode("utf-8")
+        aesgcm = AESGCM(private_key)
+        encrypted_content = base64.b64encode(
+            aesgcm.encrypt(nonce, content.encode("utf-8"), None)
+        ).decode("utf-8")
 
         text_id_hash = self.__calculate_hash(text_id)
 
-        return (text_id_hash, encrypted_content)
+        return (text_id_hash, encrypted_content, nonce.hex())
 
-    async def __decrypt(self, text_id: str, salt: str, encrypted_content: str) -> str:
+    async def __decrypt(self, text_id: str, salt: str, encrypted_content: str, nonce: str) -> str:
         """
         Decrypts content using text_id as decryption key
 
@@ -355,6 +362,8 @@ class Database:
             Salt used during encryption
         encrypted_content: str
             Content to be decrypted
+        nonce: str
+            Nonce used during encryption
 
         Returns:
         --------
@@ -369,11 +378,12 @@ class Database:
             salt=salt.encode("utf-8"),
             iterations=self.fernet_iterations,
         )
-        private_key = base64.urlsafe_b64encode(kdf.derive(self.secret + text_id.encode("utf-8")))
+        private_key = kdf.derive(self.secret + text_id.encode("utf-8"))
 
-        fernet = Fernet(private_key)
-        token = encrypted_content.encode("utf-8")
-        content = fernet.decrypt(token).decode("utf-8")
+        aesgcm = AESGCM(private_key)
+        content = aesgcm.decrypt(
+            bytes.fromhex(nonce), base64.b64decode(encrypted_content.encode("utf-8")), None
+        ).decode("utf-8")
 
         return content
 
@@ -404,13 +414,14 @@ class Database:
         original_text_id = text["text_id"]
         if self.secret is not None:
             salt = str(uuid4())
-            text["text_id"], text["content"] = await self.__encrypt(
+            text["text_id"], text["content"], nonce = await self.__encrypt(
                 text["text_id"], salt, text["content"]
             )
         else:
             salt = None
+            nonce = None
 
-        db_object = TextModel(**text, salt=salt)
+        db_object = TextModel(**text, salt=salt, nonce=nonce)
 
         async with self.session_factory() as session:
             session.add(db_object)
@@ -466,12 +477,7 @@ class Database:
                 ) from error
 
         if self.secret is not None:
-            try:
-                content = await self.__decrypt(original_text_id, text.salt, text.content)
-            except InvalidToken as error:
-                raise ValueError(
-                    f"Unable to decrypt content. Text ID: {original_text_id}"
-                ) from error
+            content = await self.__decrypt(original_text_id, text.salt, text.content, text.nonce)
         else:
             content = text.content
 
