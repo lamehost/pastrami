@@ -38,7 +38,7 @@ import hashlib
 import hmac
 import json
 import logging
-import os
+import secrets
 import sqlite3
 from datetime import datetime, timezone
 from typing import Any, Callable, Optional, Tuple, TypedDict
@@ -188,8 +188,8 @@ class Database:
         iterations: int = 1_200_000,
     ) -> None:
         self.secret: bytes | None = secret.encode("utf-8") if secret is not None else None
-        if self.secret is not None:
-            LOGGER.info("Database is encrypted")
+        if self.secret is None:
+            LOGGER.info("Beware: database is not encrypted!")
         self.fernet_iterations = iterations
 
         self.__create: bool = create
@@ -331,7 +331,7 @@ class Database:
         # Using hash to avoid ambigoues concatenation of secret and text_id
         return kdf.derive(secret + hashlib.sha512(text_id.encode("utf-8")).digest())
 
-    async def __encrypt(self, text_id: str, salt: str, content: str) -> Tuple[str, str, str]:
+    async def __encrypt(self, text_id: str, salt: str, nonce: str, content: str) -> Tuple[str, str]:
         """
         Encrypts content using text_id as encryption key
 
@@ -341,6 +341,8 @@ class Database:
             Text ID used as encryption key
         salt: str
             Salt used during encryption
+        nonce: str
+            Nonce used during encryption
         content: str
             Content to be encrypted
 
@@ -349,7 +351,6 @@ class Database:
         Tuple:
          - str: hashed text_id
          - str: encrypted content
-         - str: nonce used during encryption
         """
         if self.secret is None:
             raise ValueError("Secret can't be None")
@@ -357,17 +358,17 @@ class Database:
         # Calculate private key in a thread to avoid blocking the event loop
         private_key = await asyncio.to_thread(self.__calculate_key, text_id, salt)
 
-        nonce = os.urandom(12)
-
         text_id_hash = self.__calculate_hash(text_id)
 
         # Encrypt content
         aesgcm = AESGCM(private_key)
         encrypted_content = base64.b64encode(
-            aesgcm.encrypt(nonce, content.encode("utf-8"), text_id_hash.encode("utf-8"))
+            aesgcm.encrypt(
+                bytes.fromhex(nonce), content.encode("utf-8"), text_id_hash.encode("utf-8")
+            )
         ).decode("utf-8")
 
-        return (text_id_hash, encrypted_content, nonce.hex())
+        return (text_id_hash, encrypted_content)
 
     async def __decrypt(self, text_id: str, salt: str, encrypted_content: str, nonce: str) -> str:
         """
@@ -426,12 +427,15 @@ class Database:
         if len(text["content"].strip()) < 1:
             raise ValueError("content cannot be empty")
 
-        # Hide text_id with hashing
         original_text_id = text["text_id"]
+
+        # Data is encrypted only if the secret is set. Otherwise, it is stored in plain text
         if self.secret is not None:
-            salt = str(uuid4())
-            text["text_id"], text["content"], nonce = await self.__encrypt(
-                text["text_id"], salt, text["content"]
+            salt = secrets.token_hex(16)
+            nonce = secrets.token_hex(12)
+
+            text["text_id"], text["content"] = await self.__encrypt(
+                text["text_id"], salt, nonce, text["content"]
             )
         else:
             salt = None
@@ -481,8 +485,9 @@ class Database:
         if not self.session_maker:
             raise BrokenPipeError("Not connected to the database")  # NOSONAR
 
-        # text_id is hidden with hashing
         original_text_id = text_id
+
+        # Data is encrypted only if the secret is set. Otherwise, it is stored in plain text
         if self.secret is not None:
             text_id = self.__calculate_hash(text_id)
 
@@ -530,8 +535,9 @@ class Database:
         if not self.session_maker:
             raise BrokenPipeError("Not connected to the database")  # NOSONAR
 
-        # text_id is hidden with hashing
         original_text_id = text_id
+
+        # Data is encrypted only if the secret is set. Otherwise, it is stored in plain text
         if self.secret is not None:
             text_id = self.__calculate_hash(text_id)
 
