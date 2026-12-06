@@ -333,6 +333,16 @@
             updateStats(text);
         });
 
+        $(document).on("visibilitychange", function () {
+            var text = $("#text").val();
+            updateStats(text);
+        });
+
+        $(window).on("pageshow", function () {
+            var text = $("#text").val();
+            updateStats(text);
+        });
+
         $("#save").click(function (event) {
             event.preventDefault();
             saveContent();

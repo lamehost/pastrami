@@ -46,7 +46,7 @@
         <div class="row flex-grow-1">
             <div class="col d-flex">
                 <pre
-                    class="mh-100 h-100 flex-fill"><code id="text">{{text["content"]}}</code></pre>
+                    class="mh-100 h-100 flex-fill"><code id="text">{{text["content"] | e}}</code></pre>
             </div>
         </div>
         <nav class="navbar bg-body user-select-none">
@@ -143,7 +143,7 @@
             var text;
             var pathname;
 
-            text = $("code#text").html();
+            text = $("code#text").text();
             pathname = document.location.pathname;
 
             // Calculate stats
