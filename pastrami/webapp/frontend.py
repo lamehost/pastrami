@@ -319,7 +319,12 @@ def create_frontend(settings: Settings) -> APIRouter:
                 return templates.TemplateResponse(
                     request,
                     "viewer.jinja2",
-                    {"request": request, "maxlength": settings.maxlength, "text": text},
+                    {
+                        "request": request,
+                        "maxlength": settings.maxlength,
+                        "text": text,
+                        "nonce": request.state.nonce,
+                    },
                     headers=headers,
                 )
 
@@ -341,6 +346,7 @@ def create_frontend(settings: Settings) -> APIRouter:
                 "maxlength": settings.maxlength,
                 "text": False,
                 "maxexpires": maxexpires,
+                "nonce": request.state.nonce,
             },
         )
 

@@ -30,16 +30,15 @@
 
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Pastrami</title>
-    <link rel="icon" type="image/svg+xml" href="static/pastrami.svg">
-    <link type="text/plain" rel="author" href="humans.txt">
+    <link rel="icon" type="image/svg+xml" href="static/pastrami.svg" nonce="{{ nonce }}">
+    <link type="text/plain" rel="author" href="humans.txt" nonce="{{ nonce }}">
     <link href="static/bootstrap@5.3.7.min.css" rel="stylesheet"
-        integrity="sha384-LN+7fdVzj6u52u30Kp6M/trliBMCMKTyK833zpbD+pXdCLuTusPj697FH4R/5mcr" crossorigin="anonymous">
-
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.css"
+        integrity="sha512-fw7f+TcMjTb7bpbLJZlP8g2Y4XcCyFZW8uy8HsRZsH/SwbMw0plKHFHr99DN3l04VsYNwvzicUX/6qurvIxbxw=="
+        crossorigin="anonymous" nonce="{{ nonce }}">
+    <link rel="stylesheet" href="static/flatpickr@4.6.13.min.css"
         integrity="sha512-MQXduO8IQnJVq1qmySpN87QQkiR1bZHtorbJBD0tzy7/0U9+YIC93QWHeGTEoojMVHWWNkoCp8V6OzVSYrX0oQ=="
-        crossorigin="anonymous" referrerpolicy="no-referrer">
-
-    <style>
+        crossorigin="anonymous" nonce="{{ nonce }}">
+    <style nonce="{{ nonce }}">
         /* Reset the styling of the textarea object */
         textarea {
             resize: none;
@@ -48,6 +47,10 @@
         textarea:focus {
             outline: none !important;
             box-shadow: none !important;
+        }
+
+        .mw-20 {
+            min-width: 20em;
         }
 
         .ephemeral-tooltip {
@@ -78,7 +81,7 @@
                             <button type="button" class="btn btn-outline-primary dropdown-toggle"
                                 data-bs-toggle="dropdown" data-bs-auto-close="false" aria-expanded="false">
                             </button>
-                            <div class="dropdown-menu dropdown-menu-end px-2" style="min-width: 20em;">
+                            <div class="dropdown-menu dropdown-menu-end px-2 mw-20" >
                                 <label for="text_id" class="form-label">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
                                         class="bi bi-file-text" viewBox="0 0 16 16">
@@ -150,20 +153,19 @@
     </div>
 
     <script src="static/jquery-3.7.1.min.js"
-        integrity="sha384-1H217gwSVyLSIfaLxHbE7dRb3v4mYCKbpQvzx0cegeju1MVsGrX5xXxAvs/HgeFs"
-        crossorigin="anonymous"></script>
+        integrity="sha512-v2CJ7UaYy4JwqLDIrZUI/4hqeoQieOmAZNXBeQyjo21dadnwR+8ZaIJVT8EE2iyI61OV8e6M8PP2/4hpQINQ/g=="
+        crossorigin="anonymous" nonce="{{ nonce }}"></script>
     <script src="static/bootstrap@5.3.7.bundle.min.js"
-        integrity="sha384-ndDqU0Gzau9qJ1lfW4pNLlhNTkCfHzAVBReH9diLvGRem5+R9g2FzA8ZGN954O5Q"
-        crossorigin="anonymous"></script>
-
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.js"
+        integrity="sha512-Tc0i+vRogmX4NN7tuLbQfBxa8JkfUSAxSFVzmU31nVdHyiHElPPy2cWfFacmCJKw0VqovrzKhdd2TSTMdAxp2g=="
+        crossorigin="anonymous" nonce="{{ nonce }}"></script>
+    <script src="static/flatpickr@4.6.13.min.js"
         integrity="sha512-K/oyQtMXpxI4+K0W7H25UopjM8pzq0yrVdFdG21Fh5dBe91I40pDd9A4lzNlHPHBIP2cwZuoxaUSX0GJSObvGA=="
-        crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+        crossorigin="anonymous" nonce="{{ nonce }}"></script>
+    <script src="static/zxcvbn@4.4.2.js"
+        integrity="sha512-c018CuLpXKYF2RSINK78uvISxMXElSuunHgR2udZuf2tRbKBXNnu9uzIJba4ew440xV/SDo23jsaQTAx4hkyKQ=="
+        crossorigin="anonymous" nonce="{{ nonce }}"></script>
 
-    <script type="text/javascript" src="static/zxcvbn.js"></script>
-
-
-    <script>
+    <script nonce="{{ nonce }}">
         // Without decoupling the code for Jinja from JS the code beautifiers freak out
         var MAXLENGTH = {{ maxlength }};
         var MAXEXPIRES = "{{ maxexpires }}";

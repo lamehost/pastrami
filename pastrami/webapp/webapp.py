@@ -105,21 +105,36 @@ def create_app(settings: Optional[Settings] = None):
                 swagger_favicon_url="static/pastrami.svg",
             )
 
-    # Add custom headers as recommended by
-    # https://github.com/shieldfy/API-Security-Checklist#output
     @webapp.middleware("http")
     async def add_custom_headers(  # pyright: ignore[reportUnusedFunction]
         request: Request, call_next: Callable[[Request], Coroutine[None, None, Response]]
     ) -> Response:
+        # Generate a nonce for each request to be used in the CSP header
+        nonce = os.urandom(16).hex()
+        request.state.nonce = nonce
+
         response: Response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "deny"
-        # Force restrictive content-security-policy for JSON content
-        try:
-            if response.headers["content-type"] == "application/json":
-                response.headers["Content-Security-Policy"] = "default-src 'none'"
-        except KeyError:
-            pass
+        response.headers["Strict-Transport-Security"] = f"max-age={settings.expires}"
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+
+        if not request.url.path.endswith(".md"):
+            # Only apply CSP to non-markdown responses, as markdown may contain inline
+            # scripts/styles
+            response.headers["Content-Security-Policy"] = (
+                "default-src 'none';"
+                f"script-src 'self' 'nonce-{nonce}';"
+                f"style-src 'self' 'nonce-{nonce}';"
+                f"connect-src 'self';"
+                "img-src 'self' data:;"
+                "frame-ancestors 'none';"
+                "base-uri 'self';"
+                "form-action 'self'"
+            )
+
         return response
 
     app_directory = os.path.dirname(os.path.realpath(__file__))
