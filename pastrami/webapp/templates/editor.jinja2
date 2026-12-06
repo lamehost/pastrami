@@ -79,7 +79,7 @@
                                 data-bs-toggle="dropdown" data-bs-auto-close="false" aria-expanded="false">
                             </button>
                             <div class="dropdown-menu dropdown-menu-end px-2" style="min-width: 20em;">
-                                <label for="expires" class="form-label">
+                                <label for="text_id" class="form-label">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
                                         class="bi bi-file-text" viewBox="0 0 16 16">
                                         <path
@@ -188,51 +188,61 @@
 
             [lines, words, characters] = calculateStats(text);
 
-            if (characters == 0) {
+            if (characters === 0) {
                 $("#stats").html("");
             }
             else if (characters > MAXLENGTH) {
                 $("#stats").addClass("text-danger");
                 $("#stats").html(
-                    "Lines: " + lines + " - Words: " + words + " - Characters: " + characters
+                    "Lines: " + lines +
+                    " - Words: " + words +
+                    " - Characters: " + characters
                 );
             } else {
                 $("#stats").removeClass("text-danger");
                 $("#stats").html(
-                    "Lines: " + lines + " - Words: " + words + " - Characters: " + characters
+                    "Lines: " + lines +
+                    " - Words: " + words +
+                    " - Characters: " + characters
                 );
             }
         }
 
         function updateTextIdHelp(text_id) {
-            let strength;
+            var strength;
 
-            strength = zxcvbn(text_id)
+            strength = zxcvbn(text_id);
             if (text_id.length > 16 && strength.score >= 3) {
                 $("#text_id_help")
                     .html("Secure")
-                    .removeClass("text-danger"); 
+                    .removeClass("text-danger");
             } else {
-                 $("#text_id_help")
+                    $("#text_id_help")
                     .html("Insecure")
-                    .addClass("text-danger")
+                    .addClass("text-danger");
             }
         }
 
         function saveContent() {
-            let text;
-            let expires;
+            var text;
+            var text_id;
+            var expires;
+            var ephemeral;
 
             text = $("#text").val();
             text_id = $("#text_id").val();
-            expires = new Date($('#expires').get(0)._flatpickr.selectedDates[0]).toISOString();
-            console.log("expires: " + expires);
+            expires = new Date($("#expires").get(0)._flatpickr.selectedDates[0]).toISOString();
             ephemeral = $("#ephemeral").is(":checked");
 
             $.ajax({
                 contentType: "application/json",
                 data: JSON.stringify(
-                    { text_id: text_id, content: text, expires: expires, ephemeral: ephemeral }
+                    {
+                        "content": text,
+                        "ephemeral": ephemeral,
+                        "expires": expires,
+                        "text_id": text_id
+                    }
                 ),
                 dataType: "json",
                 method: "POST",
@@ -241,56 +251,58 @@
             }).done(function (data) {
                 if (ephemeral) {
                     const url = new URL(data.text_id, document.URL);
-                    $("#info-title").html("Text saved")
+                    $("#info-title").html("Text saved");
                     $("#info-text").html(
                         "Click on the link to copy it to the clipboard:" +
-                        " <a id='ephemeral-link' href='" + url + "'>" +
-                        url + "</a>"
+                        " <a id='ephemeral-link' href='" + url.toString() + "'>" +
+                        url.toString() + "</a>"
                     );
-                    $('#info-modal').modal('show');
+                    $("#info-modal").modal("show");
                     initValues();
                 }
                 else {
                     window.location.href = data.text_id;
                 }
             }).fail(function (jqXHR) {
-                $("#info-title").html("Ooops!")
+                $("#info-title").html("Ooops!");
                 $("#info-text").html(
                     JSON.parse(jqXHR.responseText).detail[0].msg
-                )
-                $('#info-modal').modal('show');
+                );
+                $("#info-modal").modal("show");
             });
         }
 
-
         function initValues() {
-            let text_id;
-            
-            // Some of the function used by the UI (like randomUUID) require a secure context.
-            if ( 
-                document.location.protocol.toLowerCase() != "https:" &&
-                document.location.hostname.toLowerCase() != "localhost"
+            var text_id;
+            var timezone;
+
+            // Some of the function used by the UI (like randomUUID)
+            // require a secure context.
+            if (
+                document.location.protocol.toLowerCase() !== "https:" &&
+                document.location.hostname.toLowerCase() !== "localhost"
             ) {
-                $("#fatal-title").html("Ooops!")
-                $("#fatal-text").html("This UI requires a secure connection to work.")
-                $('#fatal-modal').modal('show');
+                $("#fatal-title").html("Ooops!");
+                $("#fatal-text").html("This UI requires a secure connection to work.");
+                $("#fatal-modal").modal("show");
                 return;
             }
 
-            text_id = self.crypto.randomUUID();
+            text_id = crypto.randomUUID();
             $("#text_id").val(text_id);
             updateTextIdHelp(text_id);
 
             $("#expires").flatpickr(
                 {
-                    enableTime: true,
                     dateFormat: "Y-m-d H:i",
                     defaultDate: Date.parse(MAXEXPIRES),
+                    enableTime: true,
                     minDate: "today",
-                    time_24hr: true,
+                    time_24hr: true
                 }
             );
-            $("#expires_help").html("Your timezone is " + Temporal.Now.timeZoneId());
+            timezone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+            $("#expires_help").html("Your timezone is " + timezone);
         }
 
         $("#text").bind("keydown", function (event) {
@@ -307,7 +319,7 @@
                 event.preventDefault();
             }
             else if (event.keyCode === 67 && event.ctrlKey) {
-                $('#info-modal').modal('hide');
+                $("#info-modal").modal("hide");
                 event.preventDefault();
             } else {
                 updateStats(text);
@@ -330,27 +342,23 @@
 
         $(document).ready(function () {
             initValues();
-        })
-
-        $(document).on('visibilitychange', function () {
-            initValues();
         });
 
-        $(document).on('click', "#ephemeral-link", function(event) {
+        $(document).on("click", "#ephemeral-link", function(event) {
             const tooltip = bootstrap.Tooltip.getOrCreateInstance(
                 this,
                 {
+                    "customClass": "ephemeral-tooltip",
                     "title": "Link copied to clipboard",
-                    "trigger": "manual",
-                    "customClass": "ephemeral-tooltip"
+                    "trigger": "manual"
                 }
             );
-            this.addEventListener('shown.bs.tooltip', function() {
+            this.addEventListener("shown.bs.tooltip", function() {
                 // Hide after 1 second.
                 setTimeout(function() {
                     tooltip.hide();
                 }, 1000);
-            })
+            });
             tooltip.show();
 
             navigator.clipboard.writeText(this.href);

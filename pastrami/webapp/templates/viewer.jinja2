@@ -118,21 +118,32 @@
 
             [lines, words, characters] = calculateStats(text);
 
-            $("#stats").html(
-                "Lines: " + lines + " - Words: " + words + " - Characters: " + characters
-            );
-
-            if (characters > MAXLENGTH) {
-                $("#stats").css("color", "crimson");
-                $("#save").prop("disabled", true);
+            if (characters == 0) {
+                $("#stats").html("");
+            }
+            else if (characters > MAXLENGTH) {
+                $("#stats").addClass("text-danger");
+                $("#stats").html(
+                    "Lines: " + lines +
+                    " - Words: " + words +
+                    " - Characters: " + characters
+                );
             } else {
-                $("#stats").css("color", "gray");
-                $("#save").prop("disabled", false);
+                $("#stats").removeClass("text-danger");
+                $("#stats").html(
+                    "Lines: " + lines +
+                    " - Words: " + words +
+                    " - Characters: " + characters
+                );
             }
         }
 
         $(document).ready(function () {
-            var text = $("code#text").html();
+            var text;
+            var pathname;
+
+            text = $("code#text").html();
+            pathname = document.location.pathname;
 
             // Calculate stats
             updateStats(text);
@@ -144,10 +155,10 @@
             {% endif %}
 
             // Set menu links
-            $("#format_as_json").attr("href", document.location.pathname + ".json");
-            $("#format_as_markdown").attr("href", document.location.pathname + ".md");
-            $("#format_as_text").attr("href", document.location.pathname + ".txt");
-            $("#format_as_xml").attr("href", document.location.pathname + ".xml");
+            $("#format_as_json").attr("href", pathname + ".json");
+            $("#format_as_markdown").attr("href", pathname + ".md");
+            $("#format_as_text").attr("href", pathname + ".txt");
+            $("#format_as_xml").attr("href", pathname + ".xml");
         });
     </script>
 </body>
