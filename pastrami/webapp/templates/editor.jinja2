@@ -266,10 +266,17 @@
                     window.location.href = data.text_id;
                 }
             }).fail(function (jqXHR) {
+                var errorMessage;
+
+                try {
+                    errorMessage = JSON.parse(jqXHR.responseText).detail[0].msg;
+                }
+                catch {
+                    errorMessage = "An unexpected error occurred";
+                }
+
                 $("#info-title").html("Ooops!");
-                $("#info-text").html(
-                    JSON.parse(jqXHR.responseText).detail[0].msg
-                );
+                $("#info-text").html(errorMessage);
                 $("#info-modal").modal("show");
             });
         }
