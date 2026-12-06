@@ -314,18 +314,8 @@
             }
         });
 
-        $("#text").bind("keydown", function () {
+        $("#text").on("input", function () {
             var text = $("#text").val();
-            updateStats(text);
-        });
-
-        $("#text").bind("paste", function (event) {
-            var text = $("#text").val()
-            updateStats(text);
-        });
-
-        $("#text").bind("change", function (event) {
-            var text = $("#text").val()
             updateStats(text);
         });
 
@@ -334,15 +324,7 @@
             saveContent();
         });
 
-        $("#text_id").bind("keydown", function (event) {
-            updateTextIdHelp($("#text_id").val());
-        });
-
-        $("#text_id").bind("paste", function (event) {
-            updateTextIdHelp($("#text_id").val());
-        });
-
-        $("#text_id").bind("change", function (event) {
+        $("#text_id").on("input", function (event) {
             updateTextIdHelp($("#text_id").val());
         });
 
