@@ -89,8 +89,9 @@
                                     </svg>
                                     Text identifier
                                 </label>
-                                <input type="text" class="form-control" placeholder="Choose a name (max 36 chars)"
+                                <input type="text" class="form-control border" placeholder="Choose a name (max 36 chars)"
                                     id="text_id">
+                                <div class="form-text" id="text_id_help">Cryptograhically secure</div>
                                 <br>
                                 <label for="expires" class="form-label">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
@@ -105,7 +106,7 @@
                                     Text expires
                                 </label>
                                 <input type="text" class="form-control" placeholder="Pick date and time" id="expires">
-                                <div class="form-text">Timezone is UTC</div>
+                                <div class="form-text" id="expires_help">Timezone is UTC</div>
                                 <br>
                                 <div class="form-check form-switch">
                                     <input type="checkbox" class="form-check-input" id="ephemeral">
@@ -124,10 +125,10 @@
     <div class="modal fade" tabindex="-1" id="info-modal">
         <div class="modal-dialog">
             <div class="modal-content">
-                <div class="modal-header">
+                <div class="modal-header bg-secondary-subtle">
                     <h5 class="modal-title text-center w-100" id="info-title"></h5>
                 </div>
-                <div class="modal-body text-center">
+                <div class="modal-body text-center text-secondary-emphasis">
                     <p id="info-text" class="my-4"></p>
                     <button type="button" class="btn btn-outline-primary px-4" data-bs-dismiss="modal"><u>C</u>lose</button>
                 </div>
@@ -138,10 +139,10 @@
     <div class="modal fade" tabindex="-1" id="fatal-modal" data-bs-backdrop="static" data-bs-keyboard="false">
         <div class="modal-dialog">
             <div class="modal-content">
-                <div class="modal-header">
+                <div class="modal-header bg-secondary-subtle">
                     <h5 class="modal-title text-center w-100" id="fatal-title"></h5>
                 </div>
-                <div class="modal-body text-center">
+                <div class="modal-body text-center text-secondary-emphasis">
                     <p id="fatal-text" class="my-4"></p>
                 </div>
             </div>
@@ -200,13 +201,28 @@
             }
         }
 
+        function updateTextIdHelp(text_id) {
+            if (text_id.length > 16) {
+                $("#text_id_help")
+                    .html("Cryptograhically secure")
+                    .addClass("text-success")
+                    .removeClass("text-danger"); 
+            } else {
+                 $("#text_id_help")
+                    .html("Cryptograhically insecure")
+                    .addClass("text-danger")
+                    .removeClass("text-success");
+            }
+        }
+
         function saveContent() {
             let text;
             let expires;
 
             text = $("#text").val();
             text_id = $("#text_id").val();
-            expires = $('#expires').get(0)._flatpickr.selectedDates[0];
+            expires = new Date($('#expires').get(0)._flatpickr.selectedDates[0]).toISOString();
+            console.log("expires: " + expires);
             ephemeral = $("#ephemeral").is(":checked");
 
             $.ajax({
@@ -259,6 +275,8 @@
 
             text_id = self.crypto.randomUUID();
             $("#text_id").val(text_id);
+            updateTextIdHelp(text_id);
+
             $("#expires").flatpickr(
                 {
                     enableTime: true,
@@ -268,9 +286,10 @@
                     time_24hr: true,
                 }
             );
+            $("#expires_help").html("Your timezone is " + Temporal.Now.timeZoneId());
         }
 
-        $(document).bind("keydown", function (event) {
+        $("#text").bind("keydown", function (event) {
             var characters;
             var lines;
             var text = $("#text").val();
@@ -291,7 +310,7 @@
             }
         });
 
-        $(document).bind("keyup", function () {
+        $("#text").bind("keydown", function () {
             var text = $("#text").val();
             updateStats(text);
         });
@@ -304,6 +323,14 @@
         $("#save").click(function (event) {
             event.preventDefault();
             saveContent();
+        });
+
+        $("#text_id").bind("keydown", function (event) {
+            updateTextIdHelp($("#text_id").val());
+        });
+
+        $("#text_id").change("keydown", function (event) {
+            updateTextIdHelp($("#text_id").val());
         });
 
         $(document).ready(function () {
