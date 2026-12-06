@@ -160,6 +160,9 @@
         integrity="sha512-K/oyQtMXpxI4+K0W7H25UopjM8pzq0yrVdFdG21Fh5dBe91I40pDd9A4lzNlHPHBIP2cwZuoxaUSX0GJSObvGA=="
         crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
+    <script type="text/javascript" src="static/zxcvbn.js"></script>
+
+
     <script>
         // Without decoupling the code for Jinja from JS the code beautifiers freak out
         var MAXLENGTH = {{ maxlength }};
@@ -202,16 +205,17 @@
         }
 
         function updateTextIdHelp(text_id) {
-            if (text_id.length > 16) {
+            let strength;
+
+            strength = zxcvbn(text_id)
+            if (text_id.length > 16 && strength.score >= 3) {
                 $("#text_id_help")
-                    .html("Cryptograhically secure")
-                    .addClass("text-success")
+                    .html("Secure")
                     .removeClass("text-danger"); 
             } else {
                  $("#text_id_help")
-                    .html("Cryptograhically insecure")
+                    .html("Insecure")
                     .addClass("text-danger")
-                    .removeClass("text-success");
             }
         }
 
@@ -320,6 +324,11 @@
             updateStats(text);
         });
 
+        $("#text").bind("change", function (event) {
+            var text = $("#text").val()
+            updateStats(text);
+        });
+
         $("#save").click(function (event) {
             event.preventDefault();
             saveContent();
@@ -329,7 +338,11 @@
             updateTextIdHelp($("#text_id").val());
         });
 
-        $("#text_id").change("keydown", function (event) {
+        $("#text_id").bind("paste", function (event) {
+            updateTextIdHelp($("#text_id").val());
+        });
+
+        $("#text_id").bind("change", function (event) {
             updateTextIdHelp($("#text_id").val());
         });
 
