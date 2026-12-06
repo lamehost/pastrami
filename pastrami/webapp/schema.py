@@ -26,9 +26,22 @@ Object schemas used within the API
 
 from datetime import datetime, timezone
 from typing import Annotated, Optional
+from urllib.parse import quote_plus
 from uuid import uuid4
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, Field, StringConstraints
+
+
+def validate_text_id(text_id: str) -> str:
+    """
+    Validates the text_id field to ensure it is a valid UUID4 string.
+    """
+    try:
+        if text_id != quote_plus(text_id):
+            raise ValueError("Text ID must be URL-safe")
+        return text_id
+    except ValueError as error:
+        raise ValueError("Text ID must be URL-safe") from error
 
 
 class TextSchema(BaseModel):
@@ -37,9 +50,13 @@ class TextSchema(BaseModel):
     """
 
     text_id: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=36)
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=36),
+        AfterValidator(validate_text_id),
     ] = Field(
-        description="Task identifier", default_factory=lambda: str(uuid4()), examples=[str(uuid4())]
+        description="Task identifier",
+        default_factory=lambda: str(uuid4()),
+        examples=[str(uuid4())],
     )
     content: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)] = Field(
         description="Text content",
