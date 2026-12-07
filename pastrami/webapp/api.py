@@ -118,7 +118,9 @@ def create_api(settings: Settings) -> APIRouter:
         maxexpires = text.created + timedelta(seconds=settings.expires)
         if text.expires > maxexpires:
             raise HTTPException(
-                status_code=400, detail=[{"msg": f"Maximum expire date and time is {maxexpires}"}]
+                status_code=400, detail=[
+                    {"msg": f"Maximum expire date and time is {maxexpires} UTC"}
+                ]
             )
 
         # Add Text
