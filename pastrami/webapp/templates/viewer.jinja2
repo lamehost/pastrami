@@ -121,8 +121,7 @@
 
             if (characters == 0) {
                 $("#stats").html("");
-            }
-            else if (characters > MAXLENGTH) {
+            } else if (characters > MAXLENGTH) {
                 $("#stats").addClass("text-danger");
                 $("#stats").html(
                     "Lines: " + lines +
@@ -139,7 +138,7 @@
             }
         }
 
-        $(document).ready(function () {
+        $(document).ready(function() {
             var text;
             var pathname;
 
@@ -151,8 +150,8 @@
             // Beautify code
             hljs.highlightAll();
             {% if text["ephemeral"] %}
-                // Show ephemeral text alert
-                $("#ephemeral-modal").modal("show");
+            // Show ephemeral text alert
+            $("#ephemeral-modal").modal("show");
             {% endif %}
 
             // Set menu links

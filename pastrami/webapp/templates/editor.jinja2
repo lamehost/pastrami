@@ -192,8 +192,7 @@
 
             if (characters === 0) {
                 $("#stats").html("");
-            }
-            else if (characters > MAXLENGTH) {
+            } else if (characters > MAXLENGTH) {
                 $("#stats").addClass("text-danger");
                 $("#stats").html(
                     "Lines: " + lines +
@@ -219,7 +218,7 @@
                     .html("Secure")
                     .removeClass("text-danger");
             } else {
-                    $("#text_id_help")
+                $("#text_id_help")
                     .html("Insecure")
                     .addClass("text-danger");
             }
@@ -238,19 +237,17 @@
 
             $.ajax({
                 contentType: "application/json",
-                data: JSON.stringify(
-                    {
-                        "content": text,
-                        "ephemeral": ephemeral,
-                        "expires": expires,
-                        "text_id": text_id
-                    }
-                ),
+                data: JSON.stringify({
+                    "content": text,
+                    "ephemeral": ephemeral,
+                    "expires": expires,
+                    "text_id": text_id
+                }),
                 dataType: "json",
                 method: "POST",
                 processData: false,
                 url: "/"
-            }).done(function (data) {
+            }).done(function(data) {
                 if (ephemeral) {
                     const url = new URL(data.text_id, document.URL);
                     $("#info-title").html("Text saved");
@@ -261,17 +258,15 @@
                     );
                     $("#info-modal").modal("show");
                     initValues();
-                }
-                else {
+                } else {
                     window.location.href = data.text_id;
                 }
-            }).fail(function (jqXHR) {
+            }).fail(function(jqXHR) {
                 var errorMessage;
 
                 try {
                     errorMessage = JSON.parse(jqXHR.responseText).detail[0].msg;
-                }
-                catch {
+                } catch {
                     errorMessage = "An unexpected error occurred";
                 }
 
@@ -301,20 +296,18 @@
             $("#text_id").val(text_id);
             updateTextIdHelp(text_id);
 
-            $("#expires").flatpickr(
-                {
-                    dateFormat: "Y-m-d H:i",
-                    defaultDate: Date.parse(MAXEXPIRES),
-                    enableTime: true,
-                    minDate: "today",
-                    time_24hr: true
-                }
-            );
+            $("#expires").flatpickr({
+                dateFormat: "Y-m-d H:i",
+                defaultDate: Date.parse(MAXEXPIRES),
+                enableTime: true,
+                minDate: "today",
+                time_24hr: true
+            });
             timezone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
             $("#expires_help").html("Your timezone is " + timezone);
         }
 
-        $("#text").bind("keydown", function (event) {
+        $("#text").bind("keydown", function(event) {
             var characters;
             var lines;
             var text = $("#text").val();
@@ -326,8 +319,7 @@
                     saveContent();
                 }
                 event.preventDefault();
-            }
-            else if (event.keyCode === 67 && event.ctrlKey) {
+            } else if (event.keyCode === 67 && event.ctrlKey) {
                 $("#info-modal").modal("hide");
                 event.preventDefault();
             } else {
@@ -335,38 +327,37 @@
             }
         });
 
-        $("#text").on("input", function () {
+        $("#text").on("input", function() {
             var text = $("#text").val();
             updateStats(text);
         });
 
-        $(document).on("visibilitychange", function () {
+        $(document).on("visibilitychange", function() {
             var text = $("#text").val();
             updateStats(text);
         });
 
-        $(window).on("pageshow", function () {
+        $(window).on("pageshow", function() {
             var text = $("#text").val();
             updateStats(text);
         });
 
-        $("#save").click(function (event) {
+        $("#save").click(function(event) {
             event.preventDefault();
             saveContent();
         });
 
-        $("#text_id").on("input", function (event) {
+        $("#text_id").on("input", function(event) {
             updateTextIdHelp($("#text_id").val());
         });
 
-        $(document).ready(function () {
+        $(document).ready(function() {
             initValues();
         });
 
         $(document).on("click", "#ephemeral-link", function(event) {
             const tooltip = bootstrap.Tooltip.getOrCreateInstance(
-                this,
-                {
+                this, {
                     "customClass": "ephemeral-tooltip",
                     "title": "Link copied to clipboard",
                     "trigger": "manual"
